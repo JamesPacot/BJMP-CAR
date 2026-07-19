@@ -636,6 +636,39 @@
       .document-item strong { display: block; }
       .document-item small { color: var(--muted); }
 
+      .admin-doc-list {
+        display: grid;
+        gap: 8px;
+        margin-top: 5px;
+      }
+
+      .admin-doc-row {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 8px;
+        align-items: center;
+        padding: 8px;
+        border: 1px solid var(--line-soft);
+        border-radius: 7px;
+        background: #171717;
+      }
+
+      .admin-doc-row strong,
+      .admin-doc-row small {
+        display: block;
+      }
+
+      .admin-doc-row small {
+        color: var(--muted);
+        overflow-wrap: anywhere;
+      }
+
+      .admin-doc-row .button {
+        min-height: 30px;
+        padding: 5px 9px;
+        font-size: 12px;
+      }
+
       .table-card {
         overflow: hidden;
       }
@@ -680,6 +713,14 @@
 
       tr:hover td { background: #1c1c1c; }
 
+      tr.selected td {
+        background: #2a2a2a;
+      }
+
+      tr.selected td:first-child {
+        box-shadow: inset 3px 0 0 #ffffff;
+      }
+
       .admin-layout {
         display: grid;
         grid-template-columns: minmax(0, 1fr) 340px;
@@ -709,6 +750,19 @@
       .detail-panel dd {
         margin: 3px 0 0;
         color: #fff;
+      }
+
+      .detail-panel .selected-note {
+        display: inline-block;
+        margin-bottom: 12px;
+        padding: 5px 9px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: #2d2d2d;
+        color: #ffffff;
+        font-size: 12px;
+        font-weight: 900;
+        text-transform: uppercase;
       }
 
       .detail-panel .actions {
@@ -930,7 +984,7 @@
           <section class="view" id="view-documents">
             <div class="form-card">
               <h3>Resume and File Uploads</h3>
-              <p>Upload scanned PDF requirements, your resume, and any additional supporting files requested by recruitment staff. This prototype records filenames locally for admin review.</p>
+              <p>Upload scanned PDF requirements, your resume, and any additional supporting files requested by recruitment staff. This prototype stores viewable file copies locally in this browser for admin review.</p>
               <div class="document-list" id="documentList"></div>
               <p class="message" id="documentMessage" aria-live="polite"></p>
             </div>
@@ -984,7 +1038,7 @@
                 <div class="table-head">
                   <div>
                     <h3>Applicant Monitoring</h3>
-                    <p>View registered applicants, submitted information, PDF filenames, and review status.</p>
+                    <p>View registered applicants, submitted information, uploaded files, and review status.</p>
                   </div>
                   <button class="button secondary" id="exportAdmin">Export JSON</button>
                 </div>
@@ -1097,6 +1151,28 @@
 
       function applicantByEmail(email) {
         return state.applicants.find((applicant) => applicant.email === email);
+      }
+
+      function documentFileName(fileRecord) {
+        if (!fileRecord) return "";
+        return typeof fileRecord === "string" ? fileRecord : fileRecord.name || "";
+      }
+
+      function documentFileSize(fileRecord) {
+        if (!fileRecord || typeof fileRecord === "string" || !fileRecord.size) return "";
+        if (fileRecord.size < 1024 * 1024) return `${Math.ceil(fileRecord.size / 1024)} KB`;
+        return `${(fileRecord.size / (1024 * 1024)).toFixed(1)} MB`;
+      }
+
+      function createDemoDocument(name, content) {
+        const body = `BJMP-CAR Sample Document\n\n${content}`;
+        return {
+          name,
+          type: "text/plain",
+          size: body.length,
+          dataUrl: `data:text/plain;charset=utf-8,${encodeURIComponent(body)}`,
+          uploadedAt: new Date().toLocaleString()
+        };
       }
 
       function getFormData(form) {
@@ -1243,11 +1319,12 @@
           const item = document.createElement("div");
           item.className = "document-item";
           const savedFile = applicant?.documents?.[name] || "";
+          const savedFileName = documentFileName(savedFile);
           const acceptsAny = name.includes("Resume") || name.includes("Additional");
           item.innerHTML = `
-            <div><strong>${name}</strong><small>${savedFile || "No file selected yet"}</small></div>
+            <div><strong>${name}</strong><small>${savedFileName || "No file selected yet"}</small></div>
             <input type="file" ${acceptsAny ? "" : "accept=\"application/pdf\""} data-doc="${name}">
-            <span class="status-badge ${savedFile ? "" : "dark"}">${savedFile ? "Uploaded" : "Pending"}</span>
+            <span class="status-badge ${savedFileName ? "" : "dark"}">${savedFileName ? "Uploaded" : "Pending"}</span>
           `;
           list.appendChild(item);
         });
@@ -1263,9 +1340,22 @@
               document.querySelector("#documentMessage").textContent = "Please select a PDF file for this requirement.";
               return;
             }
-            applicant.documents[input.dataset.doc] = file.name;
-            document.querySelector("#documentMessage").textContent = "Document filename saved for admin review.";
-            saveState();
+            const reader = new FileReader();
+            reader.addEventListener("load", () => {
+              applicant.documents[input.dataset.doc] = {
+                name: file.name,
+                type: file.type || "application/octet-stream",
+                size: file.size,
+                dataUrl: reader.result,
+                uploadedAt: new Date().toLocaleString()
+              };
+              document.querySelector("#documentMessage").textContent = "Document saved. Admin can now view this uploaded file.";
+              saveState();
+            });
+            reader.addEventListener("error", () => {
+              document.querySelector("#documentMessage").textContent = "The file could not be read. Please try again.";
+            });
+            reader.readAsDataURL(file);
           });
         });
       }
@@ -1285,12 +1375,12 @@
 
         const uploadedCount = Object.keys(applicant.documents || {}).length;
         statusName.textContent = applicant.fullName || applicant.email;
-        statusSummary.textContent = `${applicant.position || "Jail Officer 1"} - ${applicant.status}. ${uploadedCount}/${documentRequirements.length} document filenames recorded.`;
+        statusSummary.textContent = `${applicant.position || "Jail Officer 1"} - ${applicant.status}. ${uploadedCount}/${documentRequirements.length} document file record(s) saved.`;
 
         [
           ["Account Created", "Applicant has an email-based recruitment account."],
           ["Profile Completed", applicant.education && applicant.eligibility ? "Information is ready for review." : "Complete education and eligibility details."],
-          ["Documents Uploaded", uploadedCount ? `${uploadedCount} document filename(s) recorded.` : "Upload required PDF documents."],
+          ["Documents Uploaded", uploadedCount ? `${uploadedCount} document file record(s) saved.` : "Upload required PDF documents."],
           ["Admin Review", applicant.status === "For Admin Review" || applicant.status === "Approved" ? "Application has reached admin monitoring." : "Submit application when ready."],
           ["Final Notice", applicant.status === "Approved" ? "Applicant marked approved by admin." : "Await admin decision."]
         ].forEach(([title, copy], index) => {
@@ -1309,11 +1399,19 @@
         table.innerHTML = "";
         if (!applicants.length) {
           table.innerHTML = `<tr><td colspan="7" class="empty">No ${applicantGenderFilter === "All" ? "" : applicantGenderFilter.toLowerCase() + " "}applicants found.</td></tr>`;
+          selectedAdminEmail = "";
+          renderAdminDetails();
+          return;
+        }
+
+        if (!selectedAdminEmail || !applicants.some((applicant) => applicant.email === selectedAdminEmail)) {
+          selectedAdminEmail = applicants[0]?.email || "";
         }
 
         applicants.forEach((applicant) => {
           const docs = Object.keys(applicant.documents || {}).length;
           const row = document.createElement("tr");
+          row.className = applicant.email === selectedAdminEmail ? "selected" : "";
           row.innerHTML = `
             <td>${applicant.fullName || "Unnamed"}</td>
             <td>${applicant.email}</td>
@@ -1321,7 +1419,7 @@
             <td>${applicant.region || "-"}</td>
             <td>${docs}/${documentRequirements.length}</td>
             <td><span class="status-badge ${applicant.status === "Draft" ? "dark" : ""}">${applicant.status}</span></td>
-            <td><button class="button secondary" data-admin-view="${applicant.email}">View</button></td>
+            <td><button class="button ${applicant.email === selectedAdminEmail ? "" : "secondary"}" data-admin-view="${applicant.email}">View</button></td>
           `;
           table.appendChild(row);
         });
@@ -1329,19 +1427,16 @@
         table.querySelectorAll("[data-admin-view]").forEach((button) => {
           button.addEventListener("click", () => {
             selectedAdminEmail = button.dataset.adminView;
-            renderAdminDetails();
+            renderAdmin();
           });
         });
 
-        if (selectedAdminEmail && !applicants.some((applicant) => applicant.email === selectedAdminEmail)) {
-          selectedAdminEmail = applicants[0]?.email || "";
-        }
         renderAdminDetails();
       }
 
       function renderAdminDetails() {
         const panel = document.querySelector("#adminDetails");
-        const applicant = applicantByEmail(selectedAdminEmail) || state.applicants[0];
+        const applicant = selectedAdminEmail ? applicantByEmail(selectedAdminEmail) : null;
         if (!applicant) {
           panel.className = "empty";
           panel.innerHTML = "Select an applicant to view details.";
@@ -1349,8 +1444,22 @@
         }
         selectedAdminEmail = applicant.email;
         panel.className = "";
-        const docs = Object.entries(applicant.documents || {}).map(([name, file]) => `<dd>${name}: ${file}</dd>`).join("") || "<dd>No uploaded PDF filenames yet.</dd>";
+        const docs = Object.entries(applicant.documents || {}).map(([name, file]) => {
+          const fileName = documentFileName(file);
+          const fileSize = documentFileSize(file);
+          const canView = file && typeof file !== "string" && file.dataUrl;
+          return `
+            <div class="admin-doc-row">
+              <div>
+                <strong>${name}</strong>
+                <small>${fileName}${fileSize ? " - " + fileSize : ""}${canView ? "" : " - filename only"}</small>
+              </div>
+              <button class="button ${canView ? "secondary" : "disabled"}" type="button" data-doc-view="${encodeURIComponent(name)}" ${canView ? "" : "disabled"}>View</button>
+            </div>
+          `;
+        }).join("") || `<p class="empty">No uploaded files yet.</p>`;
         panel.innerHTML = `
+          <span class="selected-note">Selected Applicant</span>
           <dl>
             <div><dt>Name</dt><dd>${applicant.fullName || "-"}</dd></div>
             <div><dt>Email</dt><dd>${applicant.email}</dd></div>
@@ -1360,7 +1469,7 @@
             <div><dt>Eligibility</dt><dd>${applicant.eligibility || "-"}</dd></div>
             <div><dt>Physical Profile</dt><dd>${applicant.height || "-"} / ${applicant.weight || "-"}</dd></div>
             <div><dt>Status</dt><dd>${applicant.status}</dd></div>
-            <div><dt>Documents</dt>${docs}</div>
+            <div><dt>Documents</dt><dd><div class="admin-doc-list">${docs}</div></dd></div>
           </dl>
           <div class="actions">
             <button class="button" data-status="Approved">Approve</button>
@@ -1374,6 +1483,24 @@
             saveState();
           });
         });
+        panel.querySelectorAll("[data-doc-view]").forEach((button) => {
+          button.addEventListener("click", () => {
+            openAdminDocument(decodeURIComponent(button.dataset.docView));
+          });
+        });
+      }
+
+      function openAdminDocument(docName) {
+        const applicant = applicantByEmail(selectedAdminEmail);
+        const file = applicant?.documents?.[docName];
+        if (!file || typeof file === "string" || !file.dataUrl) {
+          alert("This document record only has a filename. Upload the actual file from the applicant Documents page to make it viewable.");
+          return;
+        }
+        const opened = window.open(file.dataUrl, "_blank", "noopener");
+        if (!opened) {
+          alert("The browser blocked the document preview. Allow pop-ups for this local site, then click View again.");
+        }
       }
 
       function renderStats() {
@@ -1570,29 +1697,32 @@
       });
 
       document.querySelector("#seedDemo").addEventListener("click", () => {
-        if (!applicantByEmail("sample.applicant@gmail.com")) {
+        const sampleEmail = "sample.applicant@gmail.com";
+        let sampleApplicant = applicantByEmail(sampleEmail);
+        if (!sampleApplicant) {
           const result = createApplicant("Juan Dela Cruz", "sample.applicant@gmail.com", "demo123");
-          Object.assign(result.applicant, {
-            phone: "0917 000 0000",
-            address: "Quezon City",
-            birthDate: "2000-01-15",
-            age: "26",
-            gender: "Male",
-            education: "Bachelor of Science in Criminology",
-            eligibility: "Criminologist Board Exam",
-            height: "1.70m",
-            weight: "68kg",
-            region: "CAR",
-            status: "For Admin Review",
-            submittedAt: new Date().toLocaleString(),
-            documents: {
-              "Resume / Curriculum Vitae": "juan-dela-cruz-resume.pdf",
-              "Personal Data Sheet / CS Form No. 212": "pds.pdf",
-              "PSA Birth Certificate": "birth-certificate.pdf",
-              "Diploma and Transcript of Records": "tor-diploma.pdf"
-            }
-          });
+          sampleApplicant = result.applicant;
         }
+        Object.assign(sampleApplicant, {
+          phone: "0917 000 0000",
+          address: "Quezon City",
+          birthDate: "2000-01-15",
+          age: "26",
+          gender: "Male",
+          education: "Bachelor of Science in Criminology",
+          eligibility: "Criminologist Board Exam",
+          height: "1.70m",
+          weight: "68kg",
+          region: "CAR",
+          status: "For Admin Review",
+          submittedAt: new Date().toLocaleString(),
+          documents: {
+            "Resume / Curriculum Vitae": createDemoDocument("juan-dela-cruz-resume.pdf", "Sample resume record for Juan Dela Cruz."),
+            "Personal Data Sheet / CS Form No. 212": createDemoDocument("pds.pdf", "Sample Personal Data Sheet record for admin preview."),
+            "PSA Birth Certificate": createDemoDocument("birth-certificate.pdf", "Sample PSA birth certificate record for admin preview."),
+            "Diploma and Transcript of Records": createDemoDocument("tor-diploma.pdf", "Sample diploma and transcript record for admin preview.")
+          }
+        });
         currentUser = "admin@bjmp.gov.ph";
         currentRole = "admin";
         saveState();

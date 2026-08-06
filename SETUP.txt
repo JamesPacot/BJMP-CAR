@@ -1,0 +1,22 @@
+BJMP-CAR Recruitment System PHP/MySQL Setup
+
+1. Open XAMPP Control Panel.
+2. Start Apache and MySQL.
+3. Open phpMyAdmin:
+   http://localhost/phpmyadmin/
+4. Click Import.
+5. Choose this file:
+   C:\xampp\htdocs\bjmp-recruitment\database.sql
+6. Click Go.
+7. Open the system:
+   http://localhost/bjmp-recruitment/
+
+Default admin account:
+Email: admin@bjmp.gov.ph
+Password: admin123
+
+Notes:
+- Applicant uploaded files are saved in:
+  C:\xampp\htdocs\bjmp-recruitment\uploads
+- The OTP flow is database-backed. On local XAMPP, the OTP is also shown on screen because email sending usually needs SMTP setup.
+- The old approved prototype is still saved as index.html for reference. The real system starts from index.php.

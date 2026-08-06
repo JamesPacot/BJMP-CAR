@@ -1,0 +1,1743 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>BJMP-CAR Recruitment System</title>
+    <style>
+      :root {
+        --bg: #101010;
+        --surface: #181818;
+        --panel: #222;
+        --panel-2: #2d2d2d;
+        --line: #464646;
+        --line-soft: #333;
+        --text: #f7f7f7;
+        --muted: #b8b8b8;
+        --paper: #fff;
+        --paper-2: #f1f1f1;
+        --ink: #101010;
+        --ok: #d9d9d9;
+        --warning: #8d8d8d;
+      }
+
+      * { box-sizing: border-box; }
+      html { scroll-behavior: smooth; }
+
+      body {
+        margin: 0;
+        font-family: Arial, Helvetica, sans-serif;
+        color: var(--text);
+        background: var(--bg);
+      }
+
+      button,
+      input,
+      select,
+      textarea {
+        font: inherit;
+      }
+
+      button,
+      a {
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      a { color: inherit; text-decoration: none; }
+
+      .app-shell {
+        min-height: 100vh;
+        display: grid;
+        grid-template-columns: 268px minmax(0, 1fr);
+      }
+
+      body.public-mode .app-shell {
+        grid-template-columns: 1fr;
+      }
+
+      body.public-mode .sidebar,
+      body.public-mode .top-actions {
+        display: none;
+      }
+
+      body.admin-mode .applicant-only,
+      body.applicant-mode .admin-only,
+      body.public-mode .applicant-only,
+      body.public-mode .admin-only {
+        display: none;
+      }
+
+      body.public-mode .content {
+        width: min(1180px, 100%);
+        margin: 0 auto;
+        padding-top: 44px;
+      }
+
+      .sidebar {
+        position: sticky;
+        top: 0;
+        height: 100vh;
+        padding: 22px 18px;
+        border-right: 1px solid var(--line-soft);
+        background: #151515;
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding-bottom: 22px;
+        border-bottom: 1px solid var(--line-soft);
+      }
+
+      .seal {
+        display: grid;
+        width: 48px;
+        height: 48px;
+        place-items: center;
+        border: 2px solid #e5e5e5;
+        border-radius: 50%;
+        background: #070707;
+        overflow: hidden;
+      }
+
+      .seal img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+
+      .brand strong,
+      .brand span {
+        display: block;
+      }
+
+      .brand strong {
+        font-size: 15px;
+        line-height: 1.2;
+      }
+
+      .brand span {
+        margin-top: 3px;
+        color: var(--muted);
+        font-size: 12px;
+      }
+
+      .nav-title {
+        margin: 24px 0 9px;
+        color: #8f8f8f;
+        font-size: 11px;
+        font-weight: 800;
+        text-transform: uppercase;
+      }
+
+      .nav-button {
+        display: flex;
+        width: 100%;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        margin-bottom: 8px;
+        padding: 12px 13px;
+        border: 1px solid transparent;
+        border-radius: 6px;
+        color: var(--muted);
+        background: transparent;
+        cursor: pointer;
+        text-align: left;
+        font-weight: 800;
+      }
+
+      .nav-button:hover,
+      .nav-button.active {
+        color: #ffffff;
+        border-color: var(--line);
+        background: var(--panel);
+      }
+
+      .pill {
+        display: inline-flex;
+        min-width: 28px;
+        height: 22px;
+        align-items: center;
+        justify-content: center;
+        padding: 0 7px;
+        border-radius: 999px;
+        color: #111;
+        background: #fff;
+        font-size: 11px;
+        font-weight: 900;
+      }
+
+      .sidebar-footer {
+        position: absolute;
+        right: 18px;
+        bottom: 20px;
+        left: 18px;
+        padding: 14px;
+        border: 1px solid var(--line-soft);
+        border-radius: 8px;
+        color: var(--muted);
+        background: #111;
+        font-size: 12px;
+        line-height: 1.45;
+      }
+
+      .main {
+        min-width: 0;
+        background:
+          linear-gradient(rgba(0,0,0,.035) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(0,0,0,.035) 1px, transparent 1px),
+          var(--bg);
+        background-size: 48px 48px;
+      }
+
+      .topbar {
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 18px clamp(18px, 4vw, 42px);
+        border-bottom: 1px solid var(--line-soft);
+        background: rgba(16,16,16,.93);
+        backdrop-filter: blur(12px);
+      }
+
+      .page-title h1 {
+        margin: 0;
+        font-size: clamp(23px, 3vw, 34px);
+        letter-spacing: 0;
+      }
+
+      .page-title p {
+        margin: 4px 0 0;
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      .top-actions {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+
+      .button {
+        display: inline-flex;
+        min-height: 36px;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        padding: 8px 12px;
+        border: 1px solid #fff;
+        border-radius: 6px;
+        color: #111;
+        background: #fff;
+        cursor: pointer;
+        font-size: 14px;
+        font-weight: 900;
+      }
+
+      .top-actions .button {
+        min-height: 38px;
+        padding: 8px 13px;
+      }
+
+      .button.secondary {
+        color: #fff;
+        border-color: var(--line);
+        background: #1d1d1d;
+      }
+
+      .button.danger {
+        color: #fff;
+        border-color: #787878;
+        background: #3a3a3a;
+      }
+
+      .content {
+        padding: 28px clamp(18px, 4vw, 42px) 46px;
+      }
+
+      .view { display: none; }
+      .view.active { display: block; }
+
+      .hero {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 390px;
+        gap: 22px;
+        align-items: start;
+      }
+
+      .hero-panel {
+        position: relative;
+        min-height: 360px;
+        display: block;
+        padding: 0;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: #111;
+        overflow: hidden;
+      }
+
+      .hero-panel::after {
+        content: none;
+      }
+
+      .hero-poster {
+        display: block;
+        width: 100%;
+        height: 100%;
+        min-height: min(72vh, 720px);
+        object-fit: cover;
+      }
+
+      .eyebrow {
+        margin: 0 0 12px;
+        color: #555;
+        font-size: 12px;
+        font-weight: 900;
+        text-transform: uppercase;
+      }
+
+      .hero-panel h2 {
+        max-width: 800px;
+        margin: 0;
+        font-size: clamp(36px, 5vw, 66px);
+        line-height: 1;
+      }
+
+      .hero-panel p {
+        max-width: 760px;
+        margin: 18px 0 0;
+        color: #333;
+        font-size: 18px;
+        line-height: 1.55;
+      }
+
+      .auth-card,
+      .card,
+      .table-card,
+      .form-card {
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: rgba(31,31,31,.96);
+        box-shadow: 0 18px 42px rgba(0,0,0,.25);
+      }
+
+      .auth-card {
+        padding: 22px;
+      }
+
+      .auth-brand {
+        display: grid;
+        justify-items: center;
+        gap: 8px;
+        margin-bottom: 18px;
+        text-align: center;
+      }
+
+      .auth-logo {
+        display: grid;
+        width: 86px;
+        height: 86px;
+        place-items: center;
+        overflow: hidden;
+        border: 2px solid #e5e5e5;
+        border-radius: 50%;
+        background: #070707;
+      }
+
+      .auth-logo img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+
+      .auth-brand strong {
+        font-size: 20px;
+      }
+
+      .auth-brand span {
+        color: var(--muted);
+        font-size: 13px;
+        font-weight: 700;
+      }
+
+      .auth-tabs {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 6px;
+        margin-bottom: 18px;
+        padding: 5px;
+        border: 1px solid var(--line-soft);
+        border-radius: 7px;
+        background: #111;
+      }
+
+      .auth-tab {
+        min-height: 36px;
+        border: 0;
+        border-radius: 5px;
+        color: var(--muted);
+        background: transparent;
+        cursor: pointer;
+        font-weight: 900;
+      }
+
+      .auth-tab.active {
+        color: #111;
+        background: #fff;
+      }
+
+      .auth-pane { display: none; }
+      .auth-pane.active { display: block; }
+
+      .public-actions {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 10px;
+        margin-top: 22px;
+      }
+
+      .public-actions .button {
+        min-height: 54px;
+      }
+
+      .field {
+        display: grid;
+        gap: 7px;
+        margin-bottom: 13px;
+      }
+
+      .otp-field {
+        display: none;
+      }
+
+      .otp-field.active {
+        display: grid;
+      }
+
+      label {
+        color: #e9e9e9;
+        font-size: 13px;
+        font-weight: 900;
+      }
+
+      input,
+      select,
+      textarea {
+        width: 100%;
+        min-height: 42px;
+        border: 1px solid #5f5f5f;
+        border-radius: 5px;
+        padding: 10px 11px;
+        color: #fff;
+        background: #111;
+      }
+
+      textarea { resize: vertical; }
+
+      input[type="file"] {
+        padding: 9px;
+        color: var(--muted);
+      }
+
+      .hint {
+        margin: 8px 0 0;
+        color: var(--muted);
+        font-size: 12px;
+        line-height: 1.45;
+      }
+
+      .stats {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 14px;
+        margin: 22px 0;
+      }
+
+      .stat,
+      .card {
+        padding: 20px;
+      }
+
+      .stat {
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: var(--panel);
+      }
+
+      .stat span,
+      .card span {
+        display: block;
+        color: var(--muted);
+        font-size: 12px;
+        font-weight: 900;
+        text-transform: uppercase;
+      }
+
+      .stat strong {
+        display: block;
+        margin-top: 8px;
+        font-size: 31px;
+      }
+
+      .grid-2 {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 18px;
+      }
+
+      .grid-3 {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 14px;
+      }
+
+      .card h3,
+      .form-card h3,
+      .table-card h3 {
+        margin: 0 0 14px;
+        font-size: 22px;
+      }
+
+      .card p,
+      .form-card p {
+        color: var(--muted);
+        line-height: 1.6;
+      }
+
+      .steps {
+        display: grid;
+        gap: 12px;
+        margin-top: 12px;
+      }
+
+      .step {
+        display: grid;
+        grid-template-columns: 42px 1fr;
+        gap: 12px;
+        align-items: start;
+        padding: 13px;
+        border: 1px solid var(--line-soft);
+        border-radius: 7px;
+        background: #181818;
+      }
+
+      .step-num {
+        display: grid;
+        width: 36px;
+        height: 36px;
+        place-items: center;
+        border-radius: 50%;
+        color: #ffffff;
+        background: #fff;
+        font-weight: 900;
+      }
+
+      .step strong { display: block; margin-bottom: 4px; }
+      .step p { margin: 0; color: var(--muted); font-size: 13px; }
+
+      .form-card {
+        padding: 22px;
+      }
+
+      .form-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 14px;
+      }
+
+      .full { grid-column: 1 / -1; }
+
+      .section-label {
+        grid-column: 1 / -1;
+        margin: 12px 0 0;
+        padding-top: 14px;
+        border-top: 1px solid var(--line-soft);
+        color: #fff;
+        font-weight: 900;
+      }
+
+      .status-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        margin-top: 16px;
+        padding: 14px;
+        border: 1px solid var(--line-soft);
+        border-radius: 7px;
+        background: #151515;
+      }
+
+      .status-badge {
+        display: inline-flex;
+        align-items: center;
+        padding: 4px 8px;
+        border: 1px solid #777;
+        border-radius: 999px;
+        color: #111;
+        background: #fff;
+        font-size: 11px;
+        font-weight: 900;
+      }
+
+      .status-badge.dark {
+        color: #fff;
+        background: #333;
+      }
+
+      .filter-bar {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        flex-wrap: wrap;
+        padding: 0 16px 14px;
+      }
+
+      .filter-button {
+        min-height: 32px;
+        padding: 6px 10px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        color: var(--muted);
+        background: #151515;
+        cursor: pointer;
+        font-size: 13px;
+        font-weight: 900;
+      }
+
+      .filter-button.active {
+        color: #111;
+        background: #fff;
+      }
+
+      .document-list {
+        display: grid;
+        gap: 12px;
+      }
+
+      .document-item {
+        display: grid;
+        grid-template-columns: minmax(180px, 1fr) minmax(210px, 1fr) auto;
+        gap: 12px;
+        align-items: center;
+        padding: 14px;
+        border: 1px solid var(--line-soft);
+        border-radius: 7px;
+        background: #171717;
+      }
+
+      .document-item strong { display: block; }
+      .document-item small { color: var(--muted); }
+
+      .admin-doc-list {
+        display: grid;
+        gap: 8px;
+        margin-top: 5px;
+      }
+
+      .admin-doc-row {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 8px;
+        align-items: center;
+        padding: 8px;
+        border: 1px solid var(--line-soft);
+        border-radius: 7px;
+        background: #171717;
+      }
+
+      .admin-doc-row strong,
+      .admin-doc-row small {
+        display: block;
+      }
+
+      .admin-doc-row small {
+        color: var(--muted);
+        overflow-wrap: anywhere;
+      }
+
+      .admin-doc-row .button {
+        min-height: 30px;
+        padding: 5px 9px;
+        font-size: 12px;
+      }
+
+      .table-card {
+        overflow: hidden;
+      }
+
+      .table-head {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 20px;
+        border-bottom: 1px solid var(--line-soft);
+      }
+
+      .table-head p { margin: 4px 0 0; color: var(--muted); }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+      }
+
+      th,
+      td {
+        padding: 10px 12px;
+        border-bottom: 1px solid var(--line-soft);
+        text-align: left;
+        vertical-align: top;
+      }
+
+      th {
+        color: #ffffff;
+        background: #3b3b3b;
+        font-size: 12px;
+        text-transform: uppercase;
+      }
+
+      td { color: #e9e9e9; font-size: 13px; }
+
+      td .button {
+        min-height: 32px;
+        padding: 6px 10px;
+        font-size: 13px;
+      }
+
+      tr:hover td { background: #1c1c1c; }
+
+      tr.selected td {
+        background: #2a2a2a;
+      }
+
+      tr.selected td:first-child {
+        box-shadow: inset 3px 0 0 #ffffff;
+      }
+
+      .admin-layout {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 340px;
+        gap: 16px;
+      }
+
+      .detail-panel {
+        padding: 20px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: var(--panel);
+      }
+
+      .detail-panel dl {
+        display: grid;
+        gap: 11px;
+        margin: 0;
+      }
+
+      .detail-panel dt {
+        color: var(--muted);
+        font-size: 12px;
+        font-weight: 900;
+        text-transform: uppercase;
+      }
+
+      .detail-panel dd {
+        margin: 3px 0 0;
+        color: #fff;
+      }
+
+      .detail-panel .selected-note {
+        display: inline-block;
+        margin-bottom: 12px;
+        padding: 5px 9px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: #2d2d2d;
+        color: #ffffff;
+        font-size: 12px;
+        font-weight: 900;
+        text-transform: uppercase;
+      }
+
+      .detail-panel .actions {
+        display: flex;
+        gap: 7px;
+        flex-wrap: wrap;
+        margin-top: 12px;
+      }
+
+      .detail-panel .actions .button {
+        min-height: 32px;
+        padding: 6px 10px;
+        font-size: 13px;
+      }
+
+      .message {
+        min-height: 22px;
+        margin: 12px 0 0;
+        color: #fff;
+        font-weight: 900;
+      }
+
+      .empty {
+        padding: 24px;
+        color: var(--muted);
+        text-align: center;
+      }
+
+      @media (max-width: 1120px) {
+        .app-shell,
+        .hero,
+        .hero-panel,
+        .admin-layout {
+          grid-template-columns: 1fr;
+        }
+
+        .hero-panel::after {
+          display: none;
+        }
+
+        .sidebar {
+          position: static;
+          height: auto;
+        }
+
+        .sidebar-footer {
+          position: static;
+          margin-top: 18px;
+        }
+      }
+
+      @media (max-width: 780px) {
+        .topbar,
+        .status-row,
+        .table-head {
+          align-items: flex-start;
+          flex-direction: column;
+        }
+
+        .stats,
+        .public-actions,
+        .grid-2,
+        .grid-3,
+        .form-grid,
+        .document-item {
+          grid-template-columns: 1fr;
+        }
+
+        table {
+          display: block;
+          overflow-x: auto;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar">
+        <div class="brand">
+          <div class="seal"><img src="assets/bjmp-car-logo.png" alt="BJMP-CAR logo"></div>
+          <div>
+            <strong>BJMP-CAR</strong>
+            <span>Recruitment System</span>
+          </div>
+        </div>
+
+        <div class="nav-title applicant-only">Applicant</div>
+        <button class="nav-button applicant-only active" data-view="status">Dashboard <span class="pill">1</span></button>
+        <button class="nav-button applicant-only" data-view="applicant">Application <span class="pill">2</span></button>
+        <button class="nav-button applicant-only" data-view="documents">Documents <span class="pill">3</span></button>
+
+        <div class="nav-title admin-only">Menu</div>
+        <button class="nav-button admin-only" data-view="dashboard">Dashboard <span class="pill" id="dashboardCount">0</span></button>
+        <button class="nav-button admin-only" data-view="applicants">Applicants <span class="pill" id="adminCount">0</span></button>
+        <button class="nav-button admin-only" data-view="analytics">Analytics <span class="pill" id="analyticsCount">0</span></button>
+
+      </aside>
+
+      <main class="main">
+        <header class="topbar">
+          <div class="page-title">
+            <h1 id="pageTitle">BJMP-CAR</h1>
+            <p id="pageSubtitle">Applicant account creation, profile submission, document upload, and admin monitoring.</p>
+          </div>
+          <div class="top-actions">
+            <span class="status-badge dark" id="currentUserBadge">Guest</span>
+            <button class="button secondary" id="seedDemo">Load Sample</button>
+            <button class="button danger" id="logoutButton">Logout</button>
+          </div>
+        </header>
+
+        <div class="content">
+          <section class="view active" id="view-home">
+            <div class="hero">
+              <div class="hero-panel">
+                <img class="hero-poster" src="assets/recruitment-no-fee-combined.png" alt="BJMP-CAR recruitment and walang bayad mag-apply poster">
+              </div>
+
+              <div class="auth-card">
+                <div class="auth-brand">
+                  <div class="auth-logo"><img src="assets/bjmp-car-logo.png" alt="BJMP-CAR logo"></div>
+                  <strong>BJMP-CAR</strong>
+                  <span>Recruitment System</span>
+                </div>
+                <div class="auth-tabs">
+                  <button class="auth-tab active" data-auth="login">Login</button>
+                  <button class="auth-tab" data-auth="register">Create Account</button>
+                </div>
+
+                <form class="auth-pane active" id="loginForm">
+                  <div class="field">
+                    <label for="loginEmail">Email account</label>
+                    <input id="loginEmail" type="email" autocomplete="email" placeholder="email@example.com" required>
+                  </div>
+                  <div class="field">
+                    <label for="loginPassword">Password</label>
+                    <input id="loginPassword" type="password" autocomplete="current-password" required>
+                  </div>
+                  <button class="button" type="submit">Login</button>
+                  <p class="hint">The system automatically detects admin or applicant accounts. Demo admin: admin@bjmp.gov.ph / admin123</p>
+                </form>
+
+                <form class="auth-pane" id="registerForm">
+                  <div class="field">
+                    <label for="registerName">Full name</label>
+                    <input id="registerName" autocomplete="name" required>
+                  </div>
+                  <div class="field">
+                    <label for="registerEmail">Email account</label>
+                    <input id="registerEmail" type="email" autocomplete="email" placeholder="Use your active email" required>
+                  </div>
+                  <div class="field">
+                    <label for="registerPassword">Password</label>
+                    <input id="registerPassword" type="password" autocomplete="new-password" required>
+                  </div>
+                  <div class="field otp-field" id="otpField">
+                    <label for="registerOtp">Email OTP</label>
+                    <input id="registerOtp" inputmode="numeric" maxlength="6" placeholder="Enter 6-digit OTP">
+                  </div>
+                  <button class="button" type="submit" id="registerSubmit">Send OTP</button>
+                  <button class="button secondary" type="button" id="resendOtp">Resend OTP</button>
+                  <p class="hint">Your account will be created only after email OTP verification.</p>
+                </form>
+                <p class="message" id="authMessage" aria-live="polite"></p>
+              </div>
+            </div>
+
+          </section>
+
+          <section class="view" id="view-applicant">
+            <div class="card" id="profileSummary">
+              <span>Applicant Account</span>
+              <h3 id="profileSummaryName">No applicant logged in</h3>
+              <p id="profileSummaryCopy">Login or create an account to view your saved information.</p>
+            </div>
+            <form class="form-card" id="applicationForm">
+              <h3>Applicant Information Form</h3>
+              <p>Your account details are loaded here after login. You can update your information before submitting for admin review.</p>
+              <div class="form-grid">
+                <div class="section-label">Account and Contact</div>
+                <div class="field"><label for="fullName">Full name</label><input id="fullName" name="fullName" required></div>
+                <div class="field"><label for="email">Email account</label><input id="email" name="email" type="email" required></div>
+                <div class="field"><label for="phone">Mobile number</label><input id="phone" name="phone" required></div>
+                <div class="field"><label for="address">Complete address</label><input id="address" name="address"></div>
+
+                <div class="section-label">Personal Information</div>
+                <div class="field"><label for="birthDate">Date of birth</label><input id="birthDate" name="birthDate" type="date"></div>
+                <div class="field"><label for="age">Age</label><input id="age" name="age" type="number" min="18" max="60"></div>
+                <div class="field"><label for="gender">Gender</label><select id="gender" name="gender"><option value="">Select gender</option><option>Male</option><option>Female</option></select></div>
+                <div class="field"><label for="citizenship">Citizenship</label><input id="citizenship" name="citizenship" value="Filipino"></div>
+                <div class="field"><label for="civilStatus">Civil status</label><select id="civilStatus" name="civilStatus"><option>Single</option><option>Married</option><option>Separated</option><option>Widowed</option></select></div>
+
+                <div class="section-label">Qualifications</div>
+                <div class="field"><label for="education">Highest education</label><input id="education" name="education" placeholder="Bachelor's Degree"></div>
+                <div class="field"><label for="eligibility">Eligibility or license</label><input id="eligibility" name="eligibility" placeholder="CSC, RA 1080, board exam"></div>
+                <div class="field"><label for="height">Height</label><input id="height" name="height" placeholder="Example: 1.62m"></div>
+                <div class="field"><label for="weight">Weight</label><input id="weight" name="weight" placeholder="Example: 65kg"></div>
+                <div class="field"><label for="region">Recruitment region</label><input id="region" name="region" value="CAR" readonly></div>
+                <div class="field"><label for="position">Position applied for</label><input id="position" name="position" value="Jail Officer 1"></div>
+                <div class="field full"><label for="notes">Relevant experience or notes</label><textarea id="notes" name="notes" rows="4"></textarea></div>
+              </div>
+              <div class="status-row">
+                <div>
+                  <strong>Application Status</strong>
+                  <p class="hint" id="applicantStatusText">No submitted application yet.</p>
+                </div>
+                <div>
+                  <button class="button" type="submit">Save Application</button>
+                  <button class="button secondary" type="button" id="submitApplication">Submit for Review</button>
+                </div>
+              </div>
+              <p class="message" id="applicationMessage" aria-live="polite"></p>
+            </form>
+          </section>
+
+          <section class="view" id="view-documents">
+            <div class="form-card">
+              <h3>Resume and File Uploads</h3>
+              <p>Upload scanned PDF requirements, your resume, and any additional supporting files requested by recruitment staff. Admin users can review submitted files from the applicant monitoring page.</p>
+              <div class="document-list" id="documentList"></div>
+              <p class="message" id="documentMessage" aria-live="polite"></p>
+            </div>
+          </section>
+
+          <section class="view" id="view-status">
+            <div class="grid-2">
+              <div class="card">
+                <span>Applicant Tracker</span>
+                <h3 id="statusName">No applicant selected</h3>
+                <p id="statusSummary">Create or login to an applicant account to view status.</p>
+                <div class="steps" id="statusSteps"></div>
+              </div>
+              <div class="card">
+                <span>Reminders to Applicants</span>
+                <h3>Before Assessment</h3>
+                <p>Bring original documents and one photocopy set in a properly tabbed and labelled folder during scheduled interview and assessment.</p>
+                <p>Always transact with authorized personnel only. No fees shall be charged during the application except personal expenses for required private examinations.</p>
+              </div>
+            </div>
+          </section>
+
+          <section class="view" id="view-dashboard">
+            <div class="stats">
+              <div class="stat"><span>Total Applicants</span><strong id="dashApplicants">0</strong></div>
+              <div class="stat"><span>For Review</span><strong id="dashReview">0</strong></div>
+              <div class="stat"><span>Approved</span><strong id="dashApproved">0</strong></div>
+              <div class="stat"><span>Files Uploaded</span><strong id="dashFiles">0</strong></div>
+            </div>
+            <div class="grid-2">
+              <article class="card">
+                <span>Recruitment Overview</span>
+                <h3>Admin Dashboard</h3>
+                <p>Monitor the current recruitment intake, applicant submissions, document completion, and pending review queue.</p>
+                <div class="actions">
+                  <button class="button" data-view-jump="applicants">View Applicants</button>
+                  <button class="button secondary" data-view-jump="analytics">View Analytics</button>
+                </div>
+              </article>
+              <article class="card">
+                <span>Quick Status</span>
+                <h3 id="dashboardSummaryTitle">No applicants yet</h3>
+                <p id="dashboardSummaryCopy">Load sample data or wait for applicants to create accounts and submit their requirements.</p>
+              </article>
+            </div>
+          </section>
+
+          <section class="view" id="view-applicants">
+            <div class="admin-layout">
+              <div class="table-card">
+                <div class="table-head">
+                  <div>
+                    <h3>Applicant Monitoring</h3>
+                    <p>View registered applicants, submitted information, uploaded files, and review status.</p>
+                  </div>
+                  <button class="button secondary" id="exportAdmin">Export JSON</button>
+                </div>
+                <div class="filter-bar" aria-label="Applicant gender filter">
+                  <button class="filter-button active" type="button" data-gender-filter="All">All</button>
+                  <button class="filter-button" type="button" data-gender-filter="Male">Men</button>
+                  <button class="filter-button" type="button" data-gender-filter="Female">Women</button>
+                </div>
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Name</th>
+                      <th>Email</th>
+                      <th>Gender</th>
+                      <th>Region</th>
+                      <th>Documents</th>
+                      <th>Status</th>
+                      <th>Action</th>
+                    </tr>
+                  </thead>
+                  <tbody id="adminTable"></tbody>
+                </table>
+              </div>
+
+              <aside class="detail-panel">
+                <h3>Applicant Details</h3>
+                <div id="adminDetails" class="empty">Select an applicant to view details.</div>
+              </aside>
+            </div>
+          </section>
+
+          <section class="view" id="view-analytics">
+            <div class="grid-2">
+              <div class="table-card">
+                <div class="table-head">
+                  <div>
+                    <h3>Applicant Status Analytics</h3>
+                    <p>Summary of applicant statuses for BJMP-CAR recruitment only.</p>
+                  </div>
+                </div>
+                <table>
+                  <thead>
+                    <tr><th>Metric</th><th>Value</th></tr>
+                  </thead>
+                  <tbody id="analyticsTable"></tbody>
+                </table>
+              </div>
+              <div class="detail-panel">
+                <h3>Status Breakdown</h3>
+                <div id="statusAnalytics" class="steps"></div>
+              </div>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+
+    <script>
+      const storageKey = "bjmpRecruitmentSystem";
+      const documentRequirements = [
+        "Resume / Curriculum Vitae",
+        "Personal Data Sheet / CS Form No. 212",
+        "PSA Birth Certificate",
+        "Diploma and Transcript of Records",
+        "Certificate of Eligibility or Board Rating",
+        "NBI Clearance",
+        "Police Clearance",
+        "Barangay Clearance",
+        "Court Clearance",
+        "Medical Clearance",
+        "Recent Photo",
+        "Additional Supporting File"
+      ];
+
+      let state = loadState();
+      let currentUser = state.currentUser || "";
+      let currentRole = state.currentRole || "";
+      let selectedAdminEmail = "";
+      let applicantGenderFilter = "All";
+      let pendingOtp = null;
+
+      const views = document.querySelectorAll(".view");
+      const navButtons = document.querySelectorAll(".nav-button");
+      const pageTitle = document.querySelector("#pageTitle");
+      const pageSubtitle = document.querySelector("#pageSubtitle");
+      const currentUserBadge = document.querySelector("#currentUserBadge");
+      const adminCount = document.querySelector("#adminCount");
+      const dashboardCount = document.querySelector("#dashboardCount");
+      const analyticsCount = document.querySelector("#analyticsCount");
+
+      function loadState() {
+        const fallback = { applicants: [], currentUser: "" };
+        try {
+          return JSON.parse(localStorage.getItem(storageKey)) || fallback;
+        } catch {
+          return fallback;
+        }
+      }
+
+      function saveState() {
+        state.currentUser = currentUser;
+        state.currentRole = currentRole;
+        localStorage.setItem(storageKey, JSON.stringify(state));
+        renderAll();
+      }
+
+      function activeApplicant() {
+        return state.applicants.find((applicant) => applicant.email === currentUser);
+      }
+
+      function applicantByEmail(email) {
+        return state.applicants.find((applicant) => applicant.email === email);
+      }
+
+      function documentFileName(fileRecord) {
+        if (!fileRecord) return "";
+        return typeof fileRecord === "string" ? fileRecord : fileRecord.name || "";
+      }
+
+      function documentFileSize(fileRecord) {
+        if (!fileRecord || typeof fileRecord === "string" || !fileRecord.size) return "";
+        if (fileRecord.size < 1024 * 1024) return `${Math.ceil(fileRecord.size / 1024)} KB`;
+        return `${(fileRecord.size / (1024 * 1024)).toFixed(1)} MB`;
+      }
+
+      function createDemoDocument(name, content) {
+        const body = `BJMP-CAR Sample Document\n\n${content}`;
+        return {
+          name,
+          type: "text/plain",
+          size: body.length,
+          dataUrl: `data:text/plain;charset=utf-8,${encodeURIComponent(body)}`,
+          uploadedAt: new Date().toLocaleString()
+        };
+      }
+
+      function getFormData(form) {
+        return Object.fromEntries(new FormData(form).entries());
+      }
+
+      function generateOtp() {
+        return String(Math.floor(100000 + Math.random() * 900000));
+      }
+
+      function resetOtp() {
+        pendingOtp = null;
+        document.querySelector("#otpField").classList.remove("active");
+        document.querySelector("#registerOtp").value = "";
+        document.querySelector("#registerSubmit").textContent = "Send OTP";
+      }
+
+      function prepareOtp() {
+        const name = document.querySelector("#registerName").value.trim();
+        const email = document.querySelector("#registerEmail").value.trim().toLowerCase();
+        const password = document.querySelector("#registerPassword").value;
+        if (!name || !email || !password) {
+          document.querySelector("#authMessage").textContent = "Complete your name, email, and password first.";
+          return false;
+        }
+        if (applicantByEmail(email)) {
+          document.querySelector("#authMessage").textContent = "An applicant account already exists for this email.";
+          return false;
+        }
+        pendingOtp = {
+          code: generateOtp(),
+          name,
+          email,
+          password,
+          expiresAt: Date.now() + 5 * 60 * 1000
+        };
+        document.querySelector("#otpField").classList.add("active");
+        document.querySelector("#registerSubmit").textContent = "Verify OTP and Create Account";
+        document.querySelector("#authMessage").textContent = `Demo OTP sent to ${email}: ${pendingOtp.code}`;
+        return true;
+      }
+
+      function setView(name) {
+        if (["applicant", "documents", "status"].includes(name) && (!currentUser || currentRole !== "applicant")) {
+          name = "home";
+          document.querySelector("#authMessage").textContent = "Please login as an applicant first.";
+        }
+        if (["dashboard", "applicants", "analytics"].includes(name) && currentRole !== "admin") {
+          name = "home";
+          document.querySelector("#authMessage").textContent = "Please login as admin first.";
+        }
+        views.forEach((view) => view.classList.toggle("active", view.id === "view-" + name));
+        navButtons.forEach((button) => button.classList.toggle("active", button.dataset.view === name));
+        document.body.classList.toggle("public-mode", name === "home");
+        document.body.classList.toggle("admin-mode", currentRole === "admin" && name !== "home");
+        document.body.classList.toggle("applicant-mode", currentRole === "applicant" && name !== "home");
+
+        const titles = {
+          home: ["BJMP-CAR", "Applicant account creation, profile submission, document upload, and admin monitoring."],
+          applicant: ["Applicant Information", "Complete the recruitment profile used for screening and review."],
+          documents: ["Document Uploads", "Attach scanned PDF files for admin verification."],
+          status: ["Application Status", "Track your progress through the recruitment process."],
+          dashboard: ["Dashboard", "Overview of BJMP-CAR recruitment activity and review queue."],
+          applicants: ["Applicants", "Monitor applicant details, uploaded files, and review status."],
+          analytics: ["Analytics", "View applicant status totals for BJMP-CAR recruitment."]
+        };
+        pageTitle.textContent = titles[name][0];
+        pageSubtitle.textContent = titles[name][1];
+        window.location.hash = name;
+      }
+
+      function ensureApplicant() {
+        if (!currentUser || currentRole !== "applicant") {
+          setView("home");
+          document.querySelector("#authMessage").textContent = "Please create an account or login first.";
+          return null;
+        }
+        return activeApplicant();
+      }
+
+      function createApplicant(name, email, password) {
+        const normalizedEmail = email.trim().toLowerCase();
+        if (applicantByEmail(normalizedEmail)) {
+          return { error: "An applicant account already exists for this email." };
+        }
+        const applicant = {
+          fullName: name.trim(),
+          email: normalizedEmail,
+          password,
+          phone: "",
+          address: "",
+          birthDate: "",
+          age: "",
+          gender: "",
+          citizenship: "Filipino",
+          civilStatus: "Single",
+          education: "",
+          eligibility: "",
+          height: "",
+          weight: "",
+          region: "CAR",
+          position: "Jail Officer 1",
+          notes: "",
+          status: "Draft",
+          documents: {},
+          createdAt: new Date().toLocaleString(),
+          submittedAt: ""
+        };
+        state.applicants.push(applicant);
+        currentUser = normalizedEmail;
+        currentRole = "applicant";
+        return { applicant };
+      }
+
+      function fillApplicantForm() {
+        const form = document.querySelector("#applicationForm");
+        const applicant = activeApplicant();
+        form.reset();
+        if (!applicant) return;
+        Object.entries(applicant).forEach(([key, value]) => {
+          if (form.elements[key]) form.elements[key].value = value || "";
+        });
+      }
+
+      function updateApplicantFromForm(submit) {
+        const applicant = ensureApplicant();
+        if (!applicant) return;
+        Object.assign(applicant, getFormData(document.querySelector("#applicationForm")));
+        applicant.email = applicant.email.trim().toLowerCase();
+        currentUser = applicant.email;
+        if (submit) {
+          applicant.status = "For Admin Review";
+          applicant.submittedAt = new Date().toLocaleString();
+        }
+        saveState();
+      }
+
+      function renderDocuments() {
+        const list = document.querySelector("#documentList");
+        const applicant = activeApplicant();
+        list.innerHTML = "";
+
+        documentRequirements.forEach((name) => {
+          const item = document.createElement("div");
+          item.className = "document-item";
+          const savedFile = applicant?.documents?.[name] || "";
+          const savedFileName = documentFileName(savedFile);
+          const acceptsAny = name.includes("Resume") || name.includes("Additional");
+          item.innerHTML = `
+            <div><strong>${name}</strong><small>${savedFileName || "No file selected yet"}</small></div>
+            <input type="file" ${acceptsAny ? "" : "accept=\"application/pdf\""} data-doc="${name}">
+            <span class="status-badge ${savedFileName ? "" : "dark"}">${savedFileName ? "Uploaded" : "Pending"}</span>
+          `;
+          list.appendChild(item);
+        });
+
+        list.querySelectorAll("input[type='file']").forEach((input) => {
+          input.addEventListener("change", () => {
+            const applicant = ensureApplicant();
+            if (!applicant) return;
+            const file = input.files[0];
+            if (!file) return;
+            const acceptsAny = input.dataset.doc.includes("Resume") || input.dataset.doc.includes("Additional");
+            if (!acceptsAny && file.type && file.type !== "application/pdf") {
+              document.querySelector("#documentMessage").textContent = "Please select a PDF file for this requirement.";
+              return;
+            }
+            const reader = new FileReader();
+            reader.addEventListener("load", () => {
+              applicant.documents[input.dataset.doc] = {
+                name: file.name,
+                type: file.type || "application/octet-stream",
+                size: file.size,
+                dataUrl: reader.result,
+                uploadedAt: new Date().toLocaleString()
+              };
+              document.querySelector("#documentMessage").textContent = "Document saved. Admin can now view this uploaded file.";
+              saveState();
+            });
+            reader.addEventListener("error", () => {
+              document.querySelector("#documentMessage").textContent = "The file could not be read. Please try again.";
+            });
+            reader.readAsDataURL(file);
+          });
+        });
+      }
+
+      function renderStatus() {
+        const applicant = activeApplicant();
+        const statusName = document.querySelector("#statusName");
+        const statusSummary = document.querySelector("#statusSummary");
+        const steps = document.querySelector("#statusSteps");
+        steps.innerHTML = "";
+
+        if (!applicant) {
+          statusName.textContent = "No applicant selected";
+          statusSummary.textContent = "Create or login to an applicant account to view status.";
+          return;
+        }
+
+        const uploadedCount = Object.keys(applicant.documents || {}).length;
+        statusName.textContent = applicant.fullName || applicant.email;
+        statusSummary.textContent = `${applicant.position || "Jail Officer 1"} - ${applicant.status}. ${uploadedCount}/${documentRequirements.length} document file record(s) saved.`;
+
+        [
+          ["Account Created", "Applicant has an email-based recruitment account."],
+          ["Profile Completed", applicant.education && applicant.eligibility ? "Information is ready for review." : "Complete education and eligibility details."],
+          ["Documents Uploaded", uploadedCount ? `${uploadedCount} document file record(s) saved.` : "Upload required PDF documents."],
+          ["Admin Review", applicant.status === "For Admin Review" || applicant.status === "Approved" ? "Application has reached admin monitoring." : "Submit application when ready."],
+          ["Final Notice", applicant.status === "Approved" ? "Applicant marked approved by admin." : "Await admin decision."]
+        ].forEach(([title, copy], index) => {
+          const step = document.createElement("div");
+          step.className = "step";
+          step.innerHTML = `<span class="step-num">${index + 1}</span><div><strong>${title}</strong><p>${copy}</p></div>`;
+          steps.appendChild(step);
+        });
+      }
+
+      function renderAdmin() {
+        const table = document.querySelector("#adminTable");
+        const applicants = applicantGenderFilter === "All"
+          ? state.applicants
+          : state.applicants.filter((applicant) => applicant.gender === applicantGenderFilter);
+        table.innerHTML = "";
+        if (!applicants.length) {
+          table.innerHTML = `<tr><td colspan="7" class="empty">No ${applicantGenderFilter === "All" ? "" : applicantGenderFilter.toLowerCase() + " "}applicants found.</td></tr>`;
+          selectedAdminEmail = "";
+          renderAdminDetails();
+          return;
+        }
+
+        if (!selectedAdminEmail || !applicants.some((applicant) => applicant.email === selectedAdminEmail)) {
+          selectedAdminEmail = applicants[0]?.email || "";
+        }
+
+        applicants.forEach((applicant) => {
+          const docs = Object.keys(applicant.documents || {}).length;
+          const row = document.createElement("tr");
+          row.className = applicant.email === selectedAdminEmail ? "selected" : "";
+          row.innerHTML = `
+            <td>${applicant.fullName || "Unnamed"}</td>
+            <td>${applicant.email}</td>
+            <td>${applicant.gender || "-"}</td>
+            <td>${applicant.region || "-"}</td>
+            <td>${docs}/${documentRequirements.length}</td>
+            <td><span class="status-badge ${applicant.status === "Draft" ? "dark" : ""}">${applicant.status}</span></td>
+            <td><button class="button ${applicant.email === selectedAdminEmail ? "" : "secondary"}" data-admin-view="${applicant.email}">View</button></td>
+          `;
+          table.appendChild(row);
+        });
+
+        table.querySelectorAll("[data-admin-view]").forEach((button) => {
+          button.addEventListener("click", () => {
+            selectedAdminEmail = button.dataset.adminView;
+            renderAdmin();
+          });
+        });
+
+        renderAdminDetails();
+      }
+
+      function renderAdminDetails() {
+        const panel = document.querySelector("#adminDetails");
+        const applicant = selectedAdminEmail ? applicantByEmail(selectedAdminEmail) : null;
+        if (!applicant) {
+          panel.className = "empty";
+          panel.innerHTML = "Select an applicant to view details.";
+          return;
+        }
+        selectedAdminEmail = applicant.email;
+        panel.className = "";
+        const docs = Object.entries(applicant.documents || {}).map(([name, file]) => {
+          const fileName = documentFileName(file);
+          const fileSize = documentFileSize(file);
+          const canView = file && typeof file !== "string" && file.dataUrl;
+          return `
+            <div class="admin-doc-row">
+              <div>
+                <strong>${name}</strong>
+                <small>${fileName}${fileSize ? " - " + fileSize : ""}${canView ? "" : " - filename only"}</small>
+              </div>
+              <button class="button ${canView ? "secondary" : "disabled"}" type="button" data-doc-view="${encodeURIComponent(name)}" ${canView ? "" : "disabled"}>View</button>
+            </div>
+          `;
+        }).join("") || `<p class="empty">No uploaded files yet.</p>`;
+        panel.innerHTML = `
+          <span class="selected-note">Selected Applicant</span>
+          <dl>
+            <div><dt>Name</dt><dd>${applicant.fullName || "-"}</dd></div>
+            <div><dt>Email</dt><dd>${applicant.email}</dd></div>
+            <div><dt>Gender</dt><dd>${applicant.gender || "-"}</dd></div>
+            <div><dt>Contact</dt><dd>${applicant.phone || "-"}</dd></div>
+            <div><dt>Education</dt><dd>${applicant.education || "-"}</dd></div>
+            <div><dt>Eligibility</dt><dd>${applicant.eligibility || "-"}</dd></div>
+            <div><dt>Physical Profile</dt><dd>${applicant.height || "-"} / ${applicant.weight || "-"}</dd></div>
+            <div><dt>Status</dt><dd>${applicant.status}</dd></div>
+            <div><dt>Documents</dt><dd><div class="admin-doc-list">${docs}</div></dd></div>
+          </dl>
+          <div class="actions">
+            <button class="button" data-status="Approved">Approve</button>
+            <button class="button secondary" data-status="Needs Correction">Needs Correction</button>
+            <button class="button danger" data-status="Rejected">Reject</button>
+          </div>
+        `;
+        panel.querySelectorAll("[data-status]").forEach((button) => {
+          button.addEventListener("click", () => {
+            applicant.status = button.dataset.status;
+            saveState();
+          });
+        });
+        panel.querySelectorAll("[data-doc-view]").forEach((button) => {
+          button.addEventListener("click", () => {
+            openAdminDocument(decodeURIComponent(button.dataset.docView));
+          });
+        });
+      }
+
+      function openAdminDocument(docName) {
+        const applicant = applicantByEmail(selectedAdminEmail);
+        const file = applicant?.documents?.[docName];
+        if (!file || typeof file === "string" || !file.dataUrl) {
+          alert("This document record only has a filename. Upload the actual file from the applicant Documents page to make it viewable.");
+          return;
+        }
+        const opened = window.open(file.dataUrl, "_blank", "noopener");
+        if (!opened) {
+          alert("The browser blocked the document preview. Allow pop-ups for this local site, then click View again.");
+        }
+      }
+
+      function renderStats() {
+        const submitted = state.applicants.filter((a) => a.status !== "Draft").length;
+        const review = state.applicants.filter((a) => a.status === "For Admin Review").length;
+        const docs = state.applicants.reduce((sum, applicant) => sum + Object.keys(applicant.documents || {}).length, 0);
+        const approved = state.applicants.filter((a) => a.status === "Approved").length;
+        const setText = (selector, value) => {
+          const element = document.querySelector(selector);
+          if (element) element.textContent = value;
+        };
+        setText("#statApplicants", state.applicants.length);
+        setText("#statSubmitted", submitted);
+        setText("#statDocs", docs);
+        setText("#statReview", review);
+        adminCount.textContent = state.applicants.length;
+        dashboardCount.textContent = state.applicants.length;
+        analyticsCount.textContent = state.applicants.length;
+        setText("#dashApplicants", state.applicants.length);
+        setText("#dashReview", review);
+        setText("#dashApproved", approved);
+        setText("#dashFiles", docs);
+        setText("#dashboardSummaryTitle", state.applicants.length ? `${review} application(s) waiting for review` : "No applicants yet");
+        setText("#dashboardSummaryCopy", state.applicants.length ? `${submitted} submitted applicant(s), ${approved} approved applicant(s), and ${docs} uploaded file record(s).` : "Load sample data or wait for applicants to create accounts and submit their requirements.");
+        if (currentRole === "admin") {
+          currentUserBadge.textContent = "Admin";
+        } else {
+          currentUserBadge.textContent = currentUser ? activeApplicant()?.fullName || currentUser : "Guest";
+        }
+      }
+
+      function renderProfileSummary() {
+        const applicant = activeApplicant();
+        const name = document.querySelector("#profileSummaryName");
+        const copy = document.querySelector("#profileSummaryCopy");
+        if (!applicant) {
+          name.textContent = "No applicant logged in";
+          copy.textContent = "Login or create an account to view your saved information.";
+          return;
+        }
+        name.textContent = applicant.fullName || applicant.email;
+        copy.textContent = `Email: ${applicant.email}. Contact: ${applicant.phone || "Not provided"}. Education: ${applicant.education || "Not provided"}. Eligibility: ${applicant.eligibility || "Not provided"}.`;
+      }
+
+      function renderAnalytics() {
+        const table = document.querySelector("#analyticsTable");
+        const draft = state.applicants.filter((a) => a.status === "Draft").length;
+        const submitted = state.applicants.filter((a) => a.status !== "Draft").length;
+        const review = state.applicants.filter((a) => a.status === "For Admin Review").length;
+        const approved = state.applicants.filter((a) => a.status === "Approved").length;
+        const correction = state.applicants.filter((a) => a.status === "Needs Correction").length;
+        const rejected = state.applicants.filter((a) => a.status === "Rejected").length;
+        const statusRows = [
+          ["Draft", draft],
+          ["For admin review", review],
+          ["Approved", approved],
+          ["Needs correction", correction],
+          ["Rejected", rejected]
+        ];
+
+        table.innerHTML = [
+          ["Total applicants", state.applicants.length],
+          ["Submitted applications", submitted],
+          ...statusRows
+        ].map(([label, value]) => `<tr><td>${label}</td><td>${value}</td></tr>`).join("");
+
+        const statusPanel = document.querySelector("#statusAnalytics");
+        statusPanel.innerHTML = statusRows.map(([status, count], index) => `
+          <div class="step"><span class="step-num">${index + 1}</span><div><strong>${status}</strong><p>${count} applicant(s)</p></div></div>
+        `).join("");
+      }
+
+      function renderAll() {
+        fillApplicantForm();
+        renderDocuments();
+        renderStatus();
+        renderAdmin();
+        renderStats();
+        renderProfileSummary();
+        renderAnalytics();
+        const applicant = activeApplicant();
+        document.querySelector("#applicantStatusText").textContent = applicant ? `${applicant.status}. Last submitted: ${applicant.submittedAt || "Not yet submitted"}` : "No submitted application yet.";
+      }
+
+      document.querySelectorAll(".auth-tab").forEach((tab) => {
+        tab.addEventListener("click", () => {
+          document.querySelectorAll(".auth-tab").forEach((item) => item.classList.toggle("active", item === tab));
+          document.querySelectorAll(".auth-pane").forEach((pane) => pane.classList.toggle("active", pane.id === tab.dataset.auth + "Form"));
+          document.querySelector("#authMessage").textContent = "";
+          resetOtp();
+        });
+      });
+
+      document.querySelectorAll("[data-auth-open]").forEach((button) => {
+        button.addEventListener("click", () => {
+          const auth = button.dataset.authOpen;
+          document.querySelectorAll(".auth-tab").forEach((tab) => {
+            tab.classList.toggle("active", tab.dataset.auth === auth);
+          });
+          document.querySelectorAll(".auth-pane").forEach((pane) => {
+            pane.classList.toggle("active", pane.id === auth + "Form");
+          });
+          document.querySelector("#authMessage").textContent = "";
+          resetOtp();
+        });
+      });
+
+      document.querySelector("#registerForm").addEventListener("submit", (event) => {
+        event.preventDefault();
+        if (!pendingOtp) {
+          prepareOtp();
+          return;
+        }
+
+        const enteredOtp = document.querySelector("#registerOtp").value.trim();
+        const email = document.querySelector("#registerEmail").value.trim().toLowerCase();
+        if (Date.now() > pendingOtp.expiresAt) {
+          document.querySelector("#authMessage").textContent = "OTP expired. Please resend a new OTP.";
+          resetOtp();
+          return;
+        }
+        if (email !== pendingOtp.email || enteredOtp !== pendingOtp.code) {
+          document.querySelector("#authMessage").textContent = "Invalid OTP. Please check the code and try again.";
+          return;
+        }
+
+        const result = createApplicant(
+          pendingOtp.name,
+          pendingOtp.email,
+          pendingOtp.password
+        );
+        if (result.error) {
+          document.querySelector("#authMessage").textContent = result.error;
+          return;
+        }
+        resetOtp();
+        saveState();
+        setView("applicant");
+      });
+
+      document.querySelector("#resendOtp").addEventListener("click", () => {
+        prepareOtp();
+      });
+
+      document.querySelector("#loginForm").addEventListener("submit", (event) => {
+        event.preventDefault();
+        const email = document.querySelector("#loginEmail").value.trim().toLowerCase();
+        const password = document.querySelector("#loginPassword").value;
+        if (email === "admin@bjmp.gov.ph" && password === "admin123") {
+          currentUser = email;
+          currentRole = "admin";
+          saveState();
+          setView("dashboard");
+          return;
+        }
+        const applicant = applicantByEmail(email);
+        if (!applicant || applicant.password !== password) {
+          document.querySelector("#authMessage").textContent = "No matching account found.";
+          return;
+        }
+        currentUser = email;
+        currentRole = "applicant";
+        saveState();
+        setView("applicant");
+      });
+
+      document.querySelector("#applicationForm").addEventListener("submit", (event) => {
+        event.preventDefault();
+        updateApplicantFromForm(false);
+        document.querySelector("#applicationMessage").textContent = "Application information saved.";
+      });
+
+      document.querySelector("#submitApplication").addEventListener("click", () => {
+        updateApplicantFromForm(true);
+        document.querySelector("#applicationMessage").textContent = "Application submitted for admin review.";
+        setView("status");
+      });
+
+      document.querySelectorAll("[data-gender-filter]").forEach((button) => {
+        button.addEventListener("click", () => {
+          applicantGenderFilter = button.dataset.genderFilter;
+          document.querySelectorAll("[data-gender-filter]").forEach((item) => {
+            item.classList.toggle("active", item === button);
+          });
+          renderAdmin();
+        });
+      });
+
+      document.querySelector("#logoutButton").addEventListener("click", () => {
+        currentUser = "";
+        currentRole = "";
+        saveState();
+        setView("home");
+      });
+
+      document.querySelector("#seedDemo").addEventListener("click", () => {
+        const sampleEmail = "sample.applicant@gmail.com";
+        let sampleApplicant = applicantByEmail(sampleEmail);
+        if (!sampleApplicant) {
+          const result = createApplicant("Juan Dela Cruz", "sample.applicant@gmail.com", "demo123");
+          sampleApplicant = result.applicant;
+        }
+        Object.assign(sampleApplicant, {
+          phone: "0917 000 0000",
+          address: "Quezon City",
+          birthDate: "2000-01-15",
+          age: "26",
+          gender: "Male",
+          education: "Bachelor of Science in Criminology",
+          eligibility: "Criminologist Board Exam",
+          height: "1.70m",
+          weight: "68kg",
+          region: "CAR",
+          status: "For Admin Review",
+          submittedAt: new Date().toLocaleString(),
+          documents: {
+            "Resume / Curriculum Vitae": createDemoDocument("juan-dela-cruz-resume.pdf", "Sample resume record for Juan Dela Cruz."),
+            "Personal Data Sheet / CS Form No. 212": createDemoDocument("pds.pdf", "Sample Personal Data Sheet record for admin preview."),
+            "PSA Birth Certificate": createDemoDocument("birth-certificate.pdf", "Sample PSA birth certificate record for admin preview."),
+            "Diploma and Transcript of Records": createDemoDocument("tor-diploma.pdf", "Sample diploma and transcript record for admin preview.")
+          }
+        });
+        currentUser = "admin@bjmp.gov.ph";
+        currentRole = "admin";
+        saveState();
+        setView("dashboard");
+      });
+
+      document.querySelector("#exportAdmin").addEventListener("click", () => {
+        const data = JSON.stringify(state.applicants, null, 2);
+        navigator.clipboard?.writeText(data);
+        document.querySelector("#adminDetails").innerHTML = "<strong>Applicant JSON copied to clipboard.</strong>";
+      });
+
+      navButtons.forEach((button) => button.addEventListener("click", () => setView(button.dataset.view)));
+      document.querySelectorAll("[data-view-jump]").forEach((button) => button.addEventListener("click", () => setView(button.dataset.viewJump)));
+
+      const initialView = location.hash.replace("#", "") || "home";
+      setView(["home", "applicant", "documents", "status", "dashboard", "applicants", "analytics"].includes(initialView) ? initialView : "home");
+      renderAll();
+    </script>
+  </body>
+</html>
